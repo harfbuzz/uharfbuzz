@@ -100,6 +100,21 @@ cdef class Set:
         if not hb_set_allocation_successful(self._hb_set):
             raise MemoryError()
 
+    def add_tag(self, tag: str):
+        """Adds the integer value of an ASCII tag to this set.
+
+        For example, use ``inp.layout_feature_tag_set.add_tag("ss01")``
+        to add a layout feature to a :class:`SubsetInput`.
+
+        HarfBuzz reads up to the first NUL, pads short tags with spaces
+        and truncates long tags to four characters. An empty tag maps to
+        zero. Non-ASCII input raises :class:`UnicodeEncodeError`.
+
+        Wraps `hb_tag_from_string()
+        <https://harfbuzz.github.io/harfbuzz-hb-common.html#hb-tag-from-string>`_.
+        """
+        self.add(hb_tag_from_string(tag.encode("ascii"), -1))
+
     def add_range(self, first: int, last: int):
         """Adds all of the elements from ``first`` to ``last`` (inclusive)
         to this set.
