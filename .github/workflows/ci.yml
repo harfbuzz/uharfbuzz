@@ -36,6 +36,35 @@ jobs:
         name: uharfbuzz-${{ matrix.os }}
         path: wheelhouse/*.whl
 
+  test-system-libs:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        submodules: recursive
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Install the pinned HarfBuzz as shared libraries
+      run: |
+        python -m pip install meson ninja
+        meson setup "$RUNNER_TEMP/hb-build" harfbuzz --prefix="$RUNNER_TEMP/hb" --libdir=lib \
+          --buildtype=plain -Dauto_features=disabled -Dtests=disabled -Dutilities=disabled \
+          -Dgpu=disabled -Dvector=disabled
+        meson install -C "$RUNNER_TEMP/hb-build"
+    - name: Build and test against the installed HarfBuzz
+      run: |
+        export PKG_CONFIG_PATH="$RUNNER_TEMP/hb/lib/pkgconfig"
+        export LD_LIBRARY_PATH="$RUNNER_TEMP/hb/lib"
+        USE_SYSTEM_LIBS=1 python -m pip install . pytest
+        extension=$(python -c 'import uharfbuzz._harfbuzz as hb; print(hb.__file__)')
+        libs=$(ldd "$extension")
+        for lib in harfbuzz harfbuzz-subset harfbuzz-raster; do
+          grep -F "=> $RUNNER_TEMP/hb/lib/lib$lib.so." <<< "$libs"
+        done
+        python -m pytest tests/test_uharfbuzz.py::TestShape tests/test_uharfbuzz.py::TestSubsetInput tests/test_raster.py
+
   build-pyodide:
     runs-on: ubuntu-latest
     steps:
