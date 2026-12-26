@@ -1994,6 +1994,33 @@ def test_set():
     iter(iter(hb.Set({})))
 
 
+def test_layout_feature_tag_set_add_tag():
+    inp = hb.SubsetInput()
+    tags = inp.layout_feature_tag_set
+    tags.clear()
+    tags.add_tag("ss01")
+    assert list(inp.layout_feature_tag_set) == [int.from_bytes(b"ss01", "big")]
+
+
+@pytest.mark.parametrize(
+    "tag, expected",
+    [("abc", b"abc "), ("abcde", b"abcd"), ("ab\x00c", b"ab  "), ("", bytes(4))],
+)
+def test_set_add_tag(tag, expected):
+    tags = hb.Set()
+    tags.add_tag(tag)
+    assert list(tags) == [int.from_bytes(expected, "big")]
+
+
+def test_set_add_tag_errors():
+    tags = hb.Set()
+    with pytest.raises(TypeError):
+        tags.add_tag(b"ss01")
+    with pytest.raises(UnicodeEncodeError):
+        tags.add_tag("café")
+    assert not tags
+
+
 def test_map():
     m1 = hb.Map()
     m2 = hb.Map({1: 2, 3: 4})
